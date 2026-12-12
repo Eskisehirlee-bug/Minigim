@@ -155,9 +155,9 @@
   .coupon:last-child:nth-child(odd) { grid-column: span 2; }
 
   /* Soru */
-  .choices { display: flex; gap: 16px; justify-content: center; align-items: center; margin-top: 6px; min-height: 64px; width: 100%; }
+  .choices { position: relative; display: flex; gap: 16px; justify-content: center; align-items: flex-start; padding-top: 20px; margin-top: 4px; height: 200px; width: 100%; }
   #noBtn { transition: transform .25s, opacity .25s; }
-  #noBtn.free { position: fixed; z-index: 15; transition: left .35s cubic-bezier(.3,1.6,.5,1), top .35s cubic-bezier(.3,1.6,.5,1), transform .25s; }
+  #noBtn.free { position: absolute; z-index: 15; transition: left .35s cubic-bezier(.3,1.6,.5,1), top .35s cubic-bezier(.3,1.6,.5,1), transform .25s; }
   #noBtn.free.wobble { animation: wob .5s ease-in-out infinite; }
   @keyframes wob { 0%,100% { rotate: -6deg; } 50% { rotate: 6deg; } }
 
@@ -573,20 +573,27 @@
   let tries = 0, danceTimer = null;
 
   function moveNo() {
-    const bw = noBtn.offsetWidth, bh = noBtn.offsetHeight;
+    // Buton kartın içinde gezer, dışarı çıkamaz
+    const area = noBtn.parentElement;  // .choices alanı (sabit boyutlu)
+    const cr = area.getBoundingClientRect();
     if (!noBtn.classList.contains('free')) {
       const r = noBtn.getBoundingClientRect();
-      noBtn.style.left = r.left + 'px'; noBtn.style.top = r.top + 'px';
+      noBtn.style.left = (r.left - cr.left) + 'px'; noBtn.style.top = (r.top - cr.top) + 'px';
       noBtn.classList.add('free', 'wobble');
       void noBtn.offsetWidth;
     }
+    const bw = noBtn.offsetWidth, bh = noBtn.offsetHeight;
+    const pad = 12;  // kenarlardan boşluk
+    const maxX = Math.max(pad, area.clientWidth - bw - pad);
+    const maxY = Math.max(pad, area.clientHeight - bh - pad);
     const yr = yesBtn.getBoundingClientRect();
+    const yx = yr.left - cr.left, yy = yr.top - cr.top;
     let x, y, n = 0;
     do {
-      x = 10 + Math.random() * (window.innerWidth - bw - 20);
-      y = 70 + Math.random() * (window.innerHeight - bh - 80);
+      x = pad + Math.random() * (maxX - pad);
+      y = pad + Math.random() * (maxY - pad);
       n++;
-    } while (n < 20 && Math.abs(x - yr.left) < 140 && Math.abs(y - yr.top) < 90);
+    } while (n < 30 && x + bw > yx - 15 && x < yx + yr.width + 15 && y + bh > yy - 15 && y < yy + yr.height + 15);
     noBtn.style.left = x + 'px';
     noBtn.style.top = y + 'px';
   }
@@ -602,12 +609,13 @@
     if (tries >= 8) return;
     if (e) { e.preventDefault(); e.stopPropagation(); }
     tries++;
-    moveNo();
     noBtn.textContent = noLabels[Math.min(tries, noLabels.length - 1)];
+    noBtn.style.transform = `scale(${Math.max(1 - tries * 0.09, 0.45)})`;
+    moveNo();
     noText.textContent = noMsgs[(tries - 1) % noMsgs.length];
     qEmoji.textContent = faces[Math.min(tries - 1, faces.length - 1)];
     noBtn.style.transform = `scale(${Math.max(1 - tries * 0.09, 0.45)})`;
-    yesBtn.style.transform = `scale(${Math.min(1 + tries * 0.14, 2)})`;
+    yesBtn.style.transform = `scale(${Math.min(1 + tries * 0.1, 1.6)})`;
     if (tries >= 8) {
       clearInterval(danceTimer);
       noBtn.className = 'btn free pop';
