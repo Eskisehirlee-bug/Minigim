@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>💌</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background: linear-gradient(160deg, #ffe3ec 0%, #ffc2d6 45%, #f7a1c0 100%);
+    color: #5a2340;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  #hearts { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+  .fh { position: absolute; bottom: -40px; opacity: .55; animation: rise linear forwards; }
+  @keyframes rise { to { transform: translateY(-115vh) rotate(25deg); opacity: 0; } }
+
+  .card {
+    position: relative; z-index: 2;
+    width: min(90vw, 420px); min-height: 440px; max-height: 92vh;
+    background: rgba(255,255,255,.82);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-radius: 28px;
+    box-shadow: 0 18px 50px rgba(190, 40, 100, .25);
+    padding: 34px 22px 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .card.shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+
+  .page { display: none; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+  .page.active { display: flex; animation: fadeUp .6s ease both; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  .emoji { font-size: 60px; line-height: 1; }
+  .big { font-family: 'Dancing Script', cursive; font-size: 46px; color: #c2185b; }
+  .title { font-family: 'Dancing Script', cursive; font-size: 33px; color: #c2185b; line-height: 1.2; }
+  p { font-size: 18px; line-height: 1.55; min-height: 1.55em; }
+  .small { font-size: 14px; opacity: .75; min-height: 20px; }
+  .hidden { display: none !important; }
+
+  .beat { animation: beat 1.2s ease-in-out infinite; display: inline-block; }
+  @keyframes beat { 0%,100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+
+  .btn {
+    border: none; cursor: pointer;
+    font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 17px;
+    padding: 13px 28px; border-radius: 50px;
+    background: linear-gradient(135deg, #ff6f9f, #e91e63);
+    color: #fff; box-shadow: 0 8px 20px rgba(233, 30, 99, .35);
+    transition: transform .2s; white-space: nowrap;
+  }
+  .btn:active { transform: scale(.95); }
+  .btn.ghost { background: #fff; color: #e91e63; box-shadow: 0 6px 16px rgba(233, 30, 99, .18); }
+  .btn.green { background: linear-gradient(135deg, #4cd964, #25a244); box-shadow: 0 8px 20px rgba(37,162,68,.35); }
+  .pop { animation: popIn .5s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* Müzik butonu */
+  #musicBtn {
+    position: fixed; top: 14px; right: 14px; z-index: 20;
+    width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+    background: rgba(255,255,255,.85); font-size: 22px;
+    box-shadow: 0 4px 14px rgba(233,30,99,.25);
+  }
+  #musicBtn.on { animation: beat 1.2s infinite; }
+
+  /* Şarkı çalar */
+  body { padding-bottom: 96px; }
+  #player-wrap {
+    position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 18;
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.9); border-radius: 18px; padding: 6px 12px 6px 6px;
+    box-shadow: 0 6px 18px rgba(233,30,99,.25);
+    opacity: 0; pointer-events: none; transition: opacity .6s;
+  }
+  #player-wrap.show { opacity: 1; pointer-events: auto; }
+  #player-wrap .vid { width: 128px; height: 72px; border-radius: 12px; overflow: hidden; background: #000; }
+  #player-wrap .vid iframe { width: 100%; height: 100%; }
+  #player-wrap .info { font-size: 13px; line-height: 1.3; text-align: left; }
+  #player-wrap .info b { color: #c2185b; font-size: 14px; }
+
+  /* Şifre */
+  .lock input {
+    width: 170px; text-align: center;
+    font-family: 'Quicksand', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: 3px;
+    padding: 10px; border-radius: 16px; border: 2px solid #f5b6cc; outline: none;
+    color: #c2185b; background: #fff; user-select: text; -webkit-user-select: text;
+  }
+  .lock input:focus { border-color: #e91e63; }
+
+  /* Zarf */
+  .envelope { position: relative; width: 190px; height: 125px; cursor: pointer; margin: 14px 0 4px; }
+  .env-body { position: absolute; inset: 0; background: #f48fb1; border-radius: 8px; box-shadow: 0 10px 25px rgba(233,30,99,.3); }
+  .env-letter {
+    position: absolute; left: 12px; right: 12px; top: 10px; height: 100px;
+    background: #fff; border-radius: 6px; transition: transform .7s .35s ease;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Dancing Script', cursive; font-size: 24px; color: #e91e63;
+  }
+  .env-front { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; pointer-events: none; }
+  .env-front::before, .env-front::after { content: ''; position: absolute; bottom: 0; width: 0; height: 0; border-bottom: 75px solid #f06292; }
+  .env-front::before { left: 0; border-right: 95px solid transparent; }
+  .env-front::after { right: 0; border-left: 95px solid transparent; }
+  .env-flap {
+    position: absolute; top: 0; left: 0; width: 0; height: 0;
+    border-left: 95px solid transparent; border-right: 95px solid transparent; border-top: 70px solid #ec407a;
+    transform-origin: top; transition: transform .5s ease; z-index: 3;
+  }
+  .env-seal { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); font-size: 26px; z-index: 4; transition: opacity .3s; }
+  .envelope.open .env-flap { transform: rotateX(180deg); z-index: 0; }
+  .envelope.open .env-seal { opacity: 0; }
+  .envelope.open .env-letter { transform: translateY(-60px); }
+  .envelope:not(.open) { animation: wiggle 2.4s ease-in-out infinite; }
+  @keyframes wiggle { 0%,85%,100% { transform: rotate(0); } 88% { transform: rotate(-4deg); } 92% { transform: rotate(4deg); } 96% { transform: rotate(-2deg); } }
+
+  .date { font-family: 'Dancing Script', cursive; font-size: 66px; color: #e91e63; text-shadow: 0 4px 14px rgba(233,30,99,.3); }
+  .counter { font-weight: 700; color: #e91e63; font-size: 17px; }
+
+  /* Pişmanlık ölçer */
+  .meterHeart {
+    font-size: 96px; cursor: pointer; transition: transform .1s;
+    filter: drop-shadow(0 6px 14px rgba(233,30,99,.35)); touch-action: none;
+  }
+  .meterHeart.press { transform: scale(1.15); }
+  .meter { width: 86%; height: 22px; background: #fde1ea; border-radius: 20px; overflow: hidden; box-shadow: inset 0 2px 5px rgba(0,0,0,.08); }
+  .meterFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff9ab8, #e91e63); border-radius: 20px; transition: width .08s linear; }
+  .meterPct { font-size: 28px; font-weight: 700; color: #e91e63; min-height: 36px; }
+
+  /* Kalp yakalama oyunu */
+  .game {
+    position: relative; width: 100%; height: 230px; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(180deg, #fff5f8, #ffe0ea); box-shadow: inset 0 2px 8px rgba(233,30,99,.12);
+  }
+  .fall { position: absolute; top: -50px; font-size: 38px; cursor: pointer; padding: 6px; touch-action: none; }
+  .score { font-weight: 700; color: #e91e63; font-size: 18px; }
+
+  /* Kuponlar */
+  .coupons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .coupon { perspective: 600px; height: 96px; cursor: pointer; }
+  .coupon .in { position: relative; width: 100%; height: 100%; transition: transform .6s; transform-style: preserve-3d; }
+  .coupon.flip .in { transform: rotateY(180deg); }
+  .coupon .f, .coupon .b {
+    position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    display: flex; align-items: center; justify-content: center; padding: 8px; font-weight: 600; font-size: 14px; line-height: 1.3;
+  }
+  .coupon .f { background: linear-gradient(135deg, #ff8fb1, #e91e63); color: #fff; font-size: 30px; box-shadow: 0 6px 14px rgba(233,30,99,.25); }
+  .coupon .b { background: #fff; color: #c2185b; border: 2px dashed #f48fb1; transform: rotateY(180deg); }
+  .coupon:last-child:nth-child(odd) { grid-column: span 2; }
+
+  /* Soru */
+  .choices { display: flex; gap: 16px; justify-content: center; align-items: center; margin-top: 6px; min-height: 64px; width: 100%; }
+  #noBtn { transition: transform .25s, opacity .25s; }
+  #noBtn.free { position: fixed; z-index: 15; transition: left .35s cubic-bezier(.3,1.6,.5,1), top .35s cubic-bezier(.3,1.6,.5,1), transform .25s; }
+  #noBtn.free.wobble { animation: wob .5s ease-in-out infinite; }
+  @keyframes wob { 0%,100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+
+  .dots { display: flex; gap: 6px; margin-top: 20px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #f5b6cc; transition: all .3s; }
+  .dot.on { background: #e91e63; width: 20px; border-radius: 5px; }
+
+  .tap { margin-top: 2px; font-size: 13px; opacity: 0; transition: opacity .5s; }
+  .tap.show { opacity: .55; animation: blink 2s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+
+  .burst { position: fixed; z-index: 30; pointer-events: none; font-size: 26px; animation: burst 1.6s ease-out forwards; }
+  @keyframes burst {
+    0% { transform: translate(0,0) scale(.4); opacity: 1; }
+    100% { transform: translate(var(--x), var(--y)) scale(1.3) rotate(var(--r)); opacity: 0; }
+  }
+  .tapheart { position: fixed; z-index: 25; pointer-events: none; font-size: 22px; animation: tapup 1s ease-out forwards; }
+  @keyframes tapup { to { transform: translate(-50%, -70px) scale(1.4); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div id="hearts"></div>
+<button id="musicBtn" class="hidden" onclick="toggleMusic()">🎵</button>
+<div id="player-wrap">
+  <div class="vid"><div id="yt"></div></div>
+  <div class="info"><b>Bilir O Beni</b><br>Pinhâni 🎶</div>
+</div>
+
+<div class="card" id="card">
+
+  <!-- Şifre -->
+  <div class="page active lock" data-stay>
+    <div class="emoji">🔒</div>
+    <div class="title">Sadece sana özel</div>
+    <p style="font-size:16px">Sevgili olduğumuz gün? <br><span class="small">(gg.aa)</span></p>
+    <input id="pass" type="text" inputmode="decimal" maxlength="5" placeholder="__.__" autocomplete="off">
+    <button class="btn" onclick="checkPass()">Gir 💗</button>
+    <div class="small" id="passMsg"></div>
+  </div>
+
+  <!-- Zarf -->
+  <div class="page" data-stay>
+    <div class="big">Miniğim</div>
+    <div class="envelope" id="env" onclick="openEnv()">
+      <div class="env-body"></div>
+      <div class="env-letter">sana 💌</div>
+      <div class="env-front"></div>
+      <div class="env-flap"></div>
+      <div class="env-seal">💗</div>
+    </div>
+    <p class="small" style="font-size:15px">Zarfı açmak için dokun</p>
+  </div>
+
+  <!-- Mesajlar -->
+  <div class="page">
+    <div class="emoji">🥺</div>
+    <p data-type="Biliyorum, son zamanlarda sana kırıcı laflar ettim."></p>
+    <p data-type="Ve bunu hiç hak etmedin."></p>
+    <div class="tap">devam etmek için dokun</div>
+  </div>
+
+  <div class="page">
+    <div class="emoji">💔</div>
+    <p data-type="O anki sinirim ya da kafamdaki şeyler bahane değil."></p>
+    <p data-type="Seni üzdüğümü düşündükçe içim acıyor."></p>
+    <div class="tap">devam etmek için dokun</div>
+  </div>
+
+  <div class="page">
+    <div class="title">Özür dilerim, Miniğim.</div>
+    <p data-type="Söylediğim o sözler gerçekten ne düşündüğümü göstermiyor."></p>
+    <p data-type="Sen benim için çok değerlisin. 🤍"></p>
+    <div class="tap">devam etmek için dokun</div>
+  </div>
+
+  <div class="page">
+    <div class="date">19.06</div>
+    <div class="counter hidden" id="counter"></div>
+    <p data-type="O günden beri hayatımın en güzel parçası sensin."></p>
+    <p data-type="Bizi birkaç kötü cümleye kurban etmek istemiyorum."></p>
+    <div class="tap">devam etmek için dokun</div>
+  </div>
+
+  <!-- Pişmanlık ölçer -->
+  <div class="page" data-stay data-meter>
+    <div class="title">Ne kadar pişmanım?</div>
+    <p class="small" style="font-size:15px">Ölçmek için kalbe <b>basılı tut</b></p>
+    <div class="meterHeart" id="meterHeart">💗</div>
+    <div class="meter"><div class="meterFill" id="meterFill"></div></div>
+    <div class="meterPct" id="meterPct">%0</div>
+    <div class="small" id="meterMsg"></div>
+    <button class="btn hidden" id="meterNext" onclick="next()">Devam 💗</button>
+  </div>
+
+  <!-- Kalp yakalama -->
+  <div class="page" data-stay data-game>
+    <div class="title">Kalbimi topla</div>
+    <p class="small" style="font-size:15px">Düşen kalplere dokun, <b>10 tane</b> topla 💗</p>
+    <div class="game" id="game"></div>
+    <div class="score" id="score">0 / 10</div>
+    <button class="btn hidden" id="gameNext" onclick="next()">Devam 💗</button>
+  </div>
+
+  <!-- Söz -->
+  <div class="page">
+    <div class="emoji">🤞</div>
+    <p data-type="Sana söz veriyorum:"></p>
+    <p data-type="Kızgın olduğumda bile sana daha dikkatli konuşacağım. Önce düşünüp sonra konuşacağım."></p>
+    <div class="tap">devam etmek için dokun</div>
+  </div>
+
+  <!-- Kuponlar -->
+  <div class="page" data-stay>
+    <div class="title">Sana hediyelerim 🎁</div>
+    <p class="small" style="font-size:15px">Kartlara dokunup aç</p>
+    <div class="coupons" id="coupons">
+      <div class="coupon"><div class="in"><div class="f">🎁</div><div class="b">🤗 Sınırsız sarılma kuponu</div></div></div>
+      <div class="coupon"><div class="in"><div class="f">🎁</div><div class="b">🍫 İstediğin yerde yemek benden</div></div></div>
+      <div class="coupon"><div class="in"><div class="f">🎁</div><div class="b">✨ İstediğin tasarımda yeni çakmak kılıfı</div></div></div>
+      <div class="coupon"><div class="in"><div class="f">🎁</div><div class="b">👑 Bir sonraki tartışmayı sen kazanırsın</div></div></div>
+      <div class="coupon"><div class="in"><div class="f">🎁</div><div class="b">🎬 Film gecesi, filmi sen seçiyorsun</div></div></div>
+    </div>
+    <button class="btn hidden" id="couponNext" onclick="next()">Devam 💗</button>
+  </div>
+
+  <!-- Soru -->
+  <div class="page" data-stay data-question>
+    <div class="emoji beat" id="qEmoji">🥺</div>
+    <div class="title">Beni affediyor musun?</div>
+    <div class="choices">
+      <button class="btn" id="yesBtn" onclick="yes()">Evet 💗</button>
+      <button class="btn ghost" id="noBtn">Hayır</button>
+    </div>
+    <div class="small" id="noText"></div>
+  </div>
+
+  <!-- Son -->
+  <div class="page" data-stay>
+    <div class="emoji beat">🥰</div>
+    <div class="big">Seni seviyorum!</div>
+    <p>Affettiğin için teşekkür ederim, Miniğim.</p>
+    <p>Bundan sonra seni daha çok güldüreceğim. 💕</p>
+    <a class="btn green" id="waBtn" target="_blank" style="text-decoration:none">Ona haber ver 💬</a>
+    <div class="small">— 19.06'dan beri ve hep 💗</div>
+  </div>
+
+  <div class="dots" id="dots"></div>
+</div>
+
+<script>
+  // ===== AYARLAR =====
+  // Sevgili olduğunuz yılı yazarsan "X gündür birlikteyiz" sayacı çıkar. Örn: 2025
+  const BASLANGIC_YILI = null;
+  const WHATSAPP_MESAJI = 'Seni affettim 💗';
+  // ===================
+
+  const pages = [...document.querySelectorAll('.page')];
+  const dotsEl = document.getElementById('dots');
+  const card = document.getElementById('card');
+  const hs = ['💗', '💕', '💖', '🤍', '💞', '🌸'];
+  let cur = 0, typing = false, finished = false;
+
+  pages.forEach(() => { const d = document.createElement('div'); d.className = 'dot'; dotsEl.appendChild(d); });
+  function drawDots() { [...dotsEl.children].forEach((d, i) => d.classList.toggle('on', i === cur)); }
+  drawDots();
+
+  // Gün sayacı
+  if (BASLANGIC_YILI) {
+    const days = Math.floor((Date.now() - new Date(BASLANGIC_YILI, 5, 19)) / 86400000);
+    if (days > 0) {
+      const c = document.getElementById('counter');
+      c.textContent = `Tam ${days} gündür birlikteyiz 💞`;
+      c.classList.remove('hidden');
+    }
+  }
+  document.getElementById('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(WHATSAPP_MESAJI);
+
+  function show(i) {
+    pages[cur].classList.remove('active');
+    cur = i;
+    const p = pages[cur];
+    p.classList.add('active');
+    drawDots();
+    typePage(p);
+    if (p.hasAttribute('data-question')) startNoDance();
+    if (p.hasAttribute('data-game')) startGame();
+  }
+  function next() { if (cur < pages.length - 1) show(cur + 1); }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  // Daktilo efekti
+  async function typePage(p) {
+    const lines = [...p.querySelectorAll('[data-type]')];
+    const tap = p.querySelector('.tap');
+    if (!lines.length) return;
+    typing = true;
+    if (tap) tap.classList.remove('show');
+    lines.forEach(l => l.textContent = '');
+    for (const l of lines) {
+      for (const c of [...l.dataset.type]) {
+        if (!typing) break;
+        l.textContent += c;
+        await sleep(38);
+      }
+      if (typing) await sleep(300);
+    }
+    lines.forEach(l => l.textContent = l.dataset.type);
+    typing = false;
+    if (tap) tap.classList.add('show');
+  }
+
+  card.addEventListener('click', e => {
+    if (e.target.closest('button, input, a, .envelope, .coupon, .game, .meterHeart')) return;
+    const p = pages[cur];
+    if (p.hasAttribute('data-stay')) return;
+    if (typing) { typing = false; return; }
+    next();
+  });
+
+  // Dokunulan yerden kalp
+  document.addEventListener('pointerdown', e => {
+    if (cur === 0) return;
+    const h = document.createElement('div');
+    h.className = 'tapheart';
+    h.textContent = hs[Math.floor(Math.random() * hs.length)];
+    h.style.left = e.clientX + 'px'; h.style.top = e.clientY + 'px';
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 1000);
+  });
+
+  // ===== Şifre =====
+  const pass = document.getElementById('pass');
+  pass.addEventListener('keydown', e => { if (e.key === 'Enter') checkPass(); });
+  function checkPass() {
+    if (pass.value.replace(/[^0-9]/g, '') === '1906') {
+      pass.blur();
+      burst(18);
+      startMusic();
+      show(1);
+    } else {
+      document.getElementById('passMsg').textContent = 'Olmadı 🥺 bir daha dene';
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      pass.value = '';
+    }
+  }
+
+  // ===== Zarf =====
+  function openEnv() {
+    const env = document.getElementById('env');
+    if (env.classList.contains('open')) return;
+    env.classList.add('open');
+    setTimeout(() => burst(16), 400);
+    setTimeout(next, 1500);
+  }
+
+  // ===== Şarkı: Pinhâni - Bilir O Beni (resmi YouTube videosu) =====
+  const VIDEO_ID = 'ItISVW3o0X0';
+  let yt = null, ytReady = false, musicOn = false;
+  const tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  window.onYouTubeIframeAPIReady = () => {
+    yt = new YT.Player('yt', {
+      videoId: VIDEO_ID,
+      playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, loop: 1, playlist: VIDEO_ID },
+      events: {
+        onReady: () => { ytReady = true; if (musicOn) { yt.unMute(); yt.setVolume(80); yt.playVideo(); } },
+        onStateChange: e => { if (e.data === YT.PlayerState.ENDED) yt.playVideo(); }
+      }
+    });
+  };
+  function startMusic() {
+    musicOn = true;
+    document.getElementById('player-wrap').classList.add('show');
+    const b = document.getElementById('musicBtn');
+    b.classList.remove('hidden'); b.classList.add('on'); b.textContent = '🎵';
+    if (ytReady) { yt.unMute(); yt.setVolume(80); yt.playVideo(); }
+  }
+  function toggleMusic() {
+    const b = document.getElementById('musicBtn');
+    if (musicOn) {
+      musicOn = false; b.textContent = '🔇'; b.classList.remove('on');
+      if (ytReady) yt.pauseVideo();
+    } else startMusic();
+  }
+
+  // ===== Pişmanlık ölçer =====
+  const mHeart = document.getElementById('meterHeart');
+  const mFill = document.getElementById('meterFill');
+  const mPct = document.getElementById('meterPct');
+  const mMsg = document.getElementById('meterMsg');
+  let pct = 0, holdTimer = null, meterDone = false;
+  const meterMsgs = [[30, 'Daha fazla...'], [70, 'Devam et 🥺'], [100, 'Bitmedi ki!'], [300, 'Ölçer zorlanıyor 😅'], [700, 'Taşıyor!!'], [999, '']];
+  function holdStart(e) {
+    e.preventDefault();
+    if (meterDone) return;
+    mHeart.classList.add('press');
+    clearInterval(holdTimer);
+    holdTimer = setInterval(() => {
+      pct += pct < 100 ? 1.6 : 9;
+      if (pct >= 999) return finishMeter();
+      mFill.style.width = Math.min(pct, 100) + '%';
+      mPct.textContent = '%' + Math.floor(pct);
+      mHeart.style.fontSize = (96 + Math.min(pct, 400) / 10) + 'px';
+      const m = meterMsgs.find(([lim]) => pct < lim);
+      mMsg.textContent = m ? m[1] : '';
+      if (pct > 100) card.classList.toggle('shake', Math.random() < .3);
+    }, 40);
+  }
+  function holdEnd() {
+    mHeart.classList.remove('press');
+    clearInterval(holdTimer);
+  }
+  function finishMeter() {
+    meterDone = true;
+    holdEnd();
+    card.classList.remove('shake');
+    mFill.style.width = '100%';
+    mPct.textContent = '∞';
+    mMsg.textContent = 'Ölçülemeyecek kadar pişmanım 💗';
+    burst(25);
+    document.getElementById('meterNext').classList.remove('hidden');
+    document.getElementById('meterNext').classList.add('pop');
+  }
+  mHeart.addEventListener('pointerdown', holdStart);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => mHeart.addEventListener(ev, holdEnd));
+  mHeart.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ===== Kalp yakalama oyunu =====
+  const game = document.getElementById('game');
+  const scoreEl = document.getElementById('score');
+  let score = 0, gameTimer = null;
+  function startGame() {
+    score = 0; scoreEl.textContent = '0 / 10';
+    clearInterval(gameTimer);
+    gameTimer = setInterval(dropHeart, 650);
+    dropHeart();
+  }
+  function dropHeart() {
+    const h = document.createElement('div');
+    h.className = 'fall';
+    h.textContent = hs[Math.floor(Math.random() * 4)];
+    const w = game.clientWidth;
+    h.style.left = (Math.random() * (w - 56)) + 'px';
+    const dur = 2.6 + Math.random() * 1.4;
+    h.style.transition = `top ${dur}s linear`;
+    game.appendChild(h);
+    requestAnimationFrame(() => requestAnimationFrame(() => { h.style.top = (game.clientHeight + 10) + 'px'; }));
+    h.addEventListener('pointerdown', e => {
+      e.stopPropagation();
+      const r = h.getBoundingClientRect();
+      burst(8, r.left + r.width / 2, r.top + r.height / 2);
+      h.remove();
+      score++;
+      scoreEl.textContent = Math.min(score, 10) + ' / 10';
+      if (score === 10) endGame();
+    });
+    setTimeout(() => h.remove(), dur * 1000 + 100);
+  }
+  function endGame() {
+    clearInterval(gameTimer);
+    game.querySelectorAll('.fall').forEach(f => f.remove());
+    scoreEl.textContent = 'Kalbim artık tamamen senin 💗';
+    burst(25);
+    const b = document.getElementById('gameNext');
+    b.classList.remove('hidden'); b.classList.add('pop');
+  }
+
+  // ===== Kuponlar =====
+  const coupons = [...document.querySelectorAll('.coupon')];
+  coupons.forEach(c => c.addEventListener('click', e => {
+    if (c.classList.contains('flip')) return;
+    c.classList.add('flip');
+    burst(10, e.clientX, e.clientY);
+    if (coupons.every(x => x.classList.contains('flip'))) {
+      const b = document.getElementById('couponNext');
+      setTimeout(() => { b.classList.remove('hidden'); b.classList.add('pop'); }, 600);
+    }
+  }));
+
+  // ===== Uçuşan kalpler =====
+  const heartsEl = document.getElementById('hearts');
+  function spawnHeart() {
+    const h = document.createElement('div');
+    h.className = 'fh';
+    h.textContent = hs[Math.floor(Math.random() * hs.length)];
+    h.style.left = Math.random() * 100 + 'vw';
+    h.style.fontSize = (16 + Math.random() * 22) + 'px';
+    h.style.animationDuration = (6 + Math.random() * 6) + 's';
+    heartsEl.appendChild(h);
+    setTimeout(() => h.remove(), 12500);
+  }
+  setInterval(spawnHeart, 550);
+  for (let i = 0; i < 8; i++) setTimeout(spawnHeart, i * 150);
+
+  // ===== Kaçan "Hayır" butonu =====
+  const noBtn = document.getElementById('noBtn');
+  const yesBtn = document.getElementById('yesBtn');
+  const noText = document.getElementById('noText');
+  const qEmoji = document.getElementById('qEmoji');
+  const noLabels = ['Hayır', 'Emin misin?', 'Gerçekten mi?', 'Bir daha düşün', 'Lütfen 🥺', 'Kalbimi kırma', 'Son şansın 😢', 'Peki...'];
+  const noMsgs = [
+    'Hayır butonu biraz utangaç 🙈',
+    'Yakalayabilirsen bas 😌',
+    'Lütfen Miniğim 🥹',
+    'Bu buton çalışmıyor galiba 😅',
+    'Evet büyüyor bak 👀',
+    'Kaçamazsın 💗',
+    'Az kaldı, pes et artık 😄'
+  ];
+  const faces = ['🥺', '😢', '🥹', '😭', '😿', '💔'];
+  let tries = 0, danceTimer = null;
+
+  function moveNo() {
+    const bw = noBtn.offsetWidth, bh = noBtn.offsetHeight;
+    if (!noBtn.classList.contains('free')) {
+      const r = noBtn.getBoundingClientRect();
+      noBtn.style.left = r.left + 'px'; noBtn.style.top = r.top + 'px';
+      noBtn.classList.add('free', 'wobble');
+      void noBtn.offsetWidth;
+    }
+    const yr = yesBtn.getBoundingClientRect();
+    let x, y, n = 0;
+    do {
+      x = 10 + Math.random() * (window.innerWidth - bw - 20);
+      y = 70 + Math.random() * (window.innerHeight - bh - 80);
+      n++;
+    } while (n < 20 && Math.abs(x - yr.left) < 140 && Math.abs(y - yr.top) < 90);
+    noBtn.style.left = x + 'px';
+    noBtn.style.top = y + 'px';
+  }
+  function startNoDance() {
+    clearInterval(danceTimer);
+    setTimeout(() => {
+      if (finished || !pages[cur].hasAttribute('data-question')) return;
+      moveNo();
+      danceTimer = setInterval(() => { if (!finished && tries < 8) moveNo(); }, 1600);
+    }, 1200);
+  }
+  function runAway(e) {
+    if (tries >= 8) return;
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    tries++;
+    moveNo();
+    noBtn.textContent = noLabels[Math.min(tries, noLabels.length - 1)];
+    noText.textContent = noMsgs[(tries - 1) % noMsgs.length];
+    qEmoji.textContent = faces[Math.min(tries - 1, faces.length - 1)];
+    noBtn.style.transform = `scale(${Math.max(1 - tries * 0.09, 0.45)})`;
+    yesBtn.style.transform = `scale(${Math.min(1 + tries * 0.14, 2)})`;
+    if (tries >= 8) {
+      clearInterval(danceTimer);
+      noBtn.className = 'btn free pop';
+      noBtn.textContent = 'Evet 💗';
+      noBtn.style.transform = '';
+      noText.textContent = 'Artık iki seçenek de Evet 😄';
+      noBtn.onclick = yes;
+    }
+  }
+  noBtn.addEventListener('pointerdown', runAway);
+  noBtn.addEventListener('mouseenter', runAway);
+
+  function yes() {
+    finished = true;
+    clearInterval(danceTimer);
+    noBtn.style.display = 'none';
+    yesBtn.style.transform = '';
+    show(pages.length - 1);
+    burst(); setTimeout(burst, 500); setTimeout(burst, 1000);
+    const rain = setInterval(spawnHeart, 120);
+    setTimeout(() => clearInterval(rain), 4000);
+  }
+  document.addEventListener('click', e => {
+    if (finished && !e.target.closest('button, a')) burst(14, e.clientX, e.clientY);
+  });
+
+  function burst(n = 30, cx = window.innerWidth / 2, cy = window.innerHeight / 2) {
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('div');
+      b.className = 'burst';
+      b.textContent = hs[Math.floor(Math.random() * hs.length)];
+      b.style.left = cx + 'px'; b.style.top = cy + 'px';
+      const a = Math.random() * Math.PI * 2, d = 100 + Math.random() * 240;
+      b.style.setProperty('--x', Math.cos(a) * d + 'px');
+      b.style.setProperty('--y', Math.sin(a) * d + 'px');
+      b.style.setProperty('--r', (Math.random() * 120 - 60) + 'deg');
+      document.body.appendChild(b);
+      setTimeout(() => b.remove(), 1700);
+    }
+  }
+</script>
+</body>
+</html>
